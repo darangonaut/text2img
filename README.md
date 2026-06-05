@@ -4,7 +4,7 @@ Mini nástroj, ktorý premení dlhý text na pekný obrázok a tým **obíde zna
 
 Celé to beží **v prehliadači**. Žiadny backend, žiadne ukladanie textu, žiadne závislosti.
 
-👉 **Živá ukážka:** https://darangonaut.github.io/text2img/
+👉 **Živá ukážka:** https://text2img.markuska.cz · zrkadlo na https://darangonaut.github.io/text2img/
 
 ## Funkcie
 
