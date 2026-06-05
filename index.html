@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Text → Obrázok · obíď limity na X a Discorde</title>
+<meta name="description" content="Premeň dlhý text na pekný obrázok a obíď znakové limity sociálnych sietí. Beží celé v prehliadači, nič sa neukladá." />
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b22;
+    --panel-2: #1f232c;
+    --border: #2a2f3a;
+    --text: #e6e9ef;
+    --muted: #8b93a3;
+    --accent: #5b8cff;
+    --accent-2: #3d6cf0;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #1a2030 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  header {
+    padding: 28px 20px 8px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  header p { color: var(--muted); margin: 0; font-size: 0.92rem; }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  label.fld { display: block; font-size: 0.78rem; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  label.fld:first-child { margin-top: 0; }
+
+  textarea {
+    width: 100%;
+    min-height: 260px;
+    resize: vertical;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  textarea:focus, select:focus, input:focus { outline: none; border-color: var(--accent); }
+
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 120px; }
+
+  select, input[type=text] {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 10px 12px;
+    font-size: 0.9rem;
+  }
+
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .range-val { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85rem; min-width: 48px; text-align: right; }
+
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .theme-chip {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 6px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 0.72rem;
+    transition: border-color .15s, transform .1s;
+    overflow: hidden;
+  }
+  .theme-chip:hover { transform: translateY(-1px); }
+  .theme-chip.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .theme-swatch { height: 34px; border-radius: 6px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1rem; }
+
+  .preview-wrap {
+    background:
+      linear-gradient(45deg, #14161b 25%, transparent 25%) -8px 0,
+      linear-gradient(-45deg, #14161b 25%, transparent 25%) -8px 0,
+      linear-gradient(45deg, transparent 75%, #14161b 75%),
+      linear-gradient(-45deg, transparent 75%, #14161b 75%);
+    background-size: 16px 16px;
+    background-color: #0c0d10;
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow: auto;
+    max-height: 70vh;
+  }
+  #preview { max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+
+  .btns { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .1s, opacity .15s;
+    flex: 1;
+    min-width: 130px;
+  }
+  button:active { transform: scale(0.98); }
+  .btn-primary { background: linear-gradient(180deg, var(--accent), var(--accent-2)); color: #fff; }
+  .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+
+  .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; margin-top: 8px; }
+  .badge { display: inline-block; background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; font-size: 0.72rem; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 0.8rem; margin-top: 6px; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #fff; color: #111; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 0.88rem;
+    opacity: 0; pointer-events: none; transition: all .25s; box-shadow: 0 8px 30px rgba(0,0,0,.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 16px 20px 40px; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .checkbox-row input { width: auto; }
+  .checkbox-row label { color: var(--text); font-size: 0.88rem; margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Text&nbsp;→&nbsp;Obrázok</h1>
+  <p>Obíď znakové limity na X, Discorde &amp; spol. Vlož dlhý text, stiahni pekný obrázok. Všetko beží v prehliadači — nič sa nikam neposiela.</p>
+</header>
+
+<div class="wrap">
+  <!-- LEFT: controls -->
+  <div class="panel">
+    <label class="fld" for="text">Tvoj text</label>
+    <textarea id="text" placeholder="Sem napíš čokoľvek dlhé…">Toto je ukážkový text. Napíš sem svoju dlhú úvahu, vlákno, poznámky alebo čokoľvek, čo sa nezmestí do limitu znakov.
+
+Riadky aj odseky sa zachovajú a text sa pekne zalomí. Potom klikni na „Stiahnuť PNG“ a obrázok pridaj ako prílohu.</textarea>
+    <div class="meta">
+      <span><span id="charCount">0</span> znakov · <span id="lineCount">0</span> riadkov</span>
+      <span class="badge" id="dimBadge">—</span>
+    </div>
+
+    <label class="fld">Téma</label>
+    <div class="themes" id="themes"></div>
+
+    <div class="row">
+      <div>
+        <label class="fld">Veľkosť písma</label>
+        <div class="range-row">
+          <input type="range" id="fontSize" min="20" max="72" value="38" />
+          <span class="range-val" id="fontSizeVal">38px</span>
+        </div>
+      </div>
+      <div>
+        <label class="fld">Šírka obrázka</label>
+        <div class="range-row">
+          <input type="range" id="width" min="600" max="1600" step="40" value="1080" />
+          <span class="range-val" id="widthVal">1080px</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label class="fld">Okraj</label>
+        <div class="range-row">
+          <input type="range" id="padding" min="20" max="160" step="4" value="72" />
+          <span class="range-val" id="paddingVal">72px</span>
+        </div>
+      </div>
+      <div>
+        <label class="fld">Riadkovanie</label>
+        <div class="range-row">
+          <input type="range" id="lineHeight" min="120" max="220" step="5" value="150" />
+          <span class="range-val" id="lineHeightVal">1.50</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label class="fld">Font</label>
+        <select id="font">
+          <option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">Sans-serif (systémový)</option>
+          <option value="Georgia, 'Times New Roman', serif">Serif (Georgia)</option>
+          <option value="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">Monospace</option>
+        </select>
+      </div>
+      <div>
+        <label class="fld">Zarovnanie</label>
+        <select id="align">
+          <option value="left">Doľava</option>
+          <option value="center">Na stred</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="fld" for="watermark">Pätička / podpis (voliteľné)</label>
+    <input type="text" id="watermark" placeholder="napr. @tvojmeno" />
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="autoHeight" checked />
+      <label for="autoHeight">Automatická výška podľa textu</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="markdown" />
+      <label for="markdown">Text je <strong>Markdown</strong> (## nadpis, **tučné**, *kurzíva*, `kód`, &gt; citácia, - zoznam, odkazy)</label>
+    </div>
+  </div>
+
+  <!-- RIGHT: preview -->
+  <div class="panel">
+    <label class="fld">Náhľad</label>
+    <div class="preview-wrap">
+      <canvas id="preview"></canvas>
+    </div>
+    <div class="btns">
+      <button class="btn-primary" id="download">⬇ Stiahnuť PNG</button>
+      <button class="btn-secondary" id="copy">⧉ Kopírovať obrázok</button>
+    </div>
+    <p class="hint">Tip: „Kopírovať obrázok“ funguje na X aj Discorde priamym vložením cez Ctrl/Cmd+V. PNG je v retina rozlíšení (2×), takže text je ostrý.</p>
+  </div>
+</div>
+
+<footer>Celé to beží lokálne v tvojom prehliadači. Žiadny server, žiadne ukladanie textu.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const THEMES = {
+  light:    { name: "Light",    bg: "#ffffff", fg: "#16181c", sub: "#536471", swatch: "#ffffff", swatchFg: "#16181c" },
+  dark:     { name: "Dark",     bg: "#15181c", fg: "#e7e9ea", sub: "#71767b", swatch: "#15181c", swatchFg: "#e7e9ea" },
+  dim:      { name: "Dim",      bg: "#1b2733", fg: "#f0f3f5", sub: "#8b98a5", swatch: "#1b2733", swatchFg: "#f0f3f5" },
+  sepia:    { name: "Sepia",    bg: "#f4ecd8", fg: "#433422", sub: "#8a7860", swatch: "#f4ecd8", swatchFg: "#433422" },
+  terminal: { name: "Terminal", bg: "#0c0c0c", fg: "#33ff66", sub: "#1f9943", swatch: "#0c0c0c", swatchFg: "#33ff66" },
+  ocean:    { name: "Ocean",    bg: "grad:#1e3c72,#2a5298", fg: "#ffffff", sub: "#cdd9f0", swatch: "linear-gradient(135deg,#1e3c72,#2a5298)", swatchFg: "#fff" },
+  sunset:   { name: "Sunset",   bg: "grad:#ff512f,#dd2476", fg: "#ffffff", sub: "#ffe0ec", swatch: "linear-gradient(135deg,#ff512f,#dd2476)", swatchFg: "#fff" },
+  forest:   { name: "Forest",   bg: "grad:#134e5e,#71b280", fg: "#ffffff", sub: "#dff3e3", swatch: "linear-gradient(135deg,#134e5e,#71b280)", swatchFg: "#fff" },
+  grape:    { name: "Grape",    bg: "grad:#5f2c82,#49a09d", fg: "#ffffff", sub: "#e8def5", swatch: "linear-gradient(135deg,#5f2c82,#49a09d)", swatchFg: "#fff" },
+  paper:    { name: "Paper",    bg: "#fafafa", fg: "#1a1a1a", sub: "#666", swatch: "#fafafa", swatchFg: "#1a1a1a" },
+};
+
+const SCALE = 2; // retina
+let current = "dark";
+
+const $ = id => document.getElementById(id);
+const els = {
+  text: $("text"), themes: $("themes"), fontSize: $("fontSize"), fontSizeVal: $("fontSizeVal"),
+  width: $("width"), widthVal: $("widthVal"), padding: $("padding"), paddingVal: $("paddingVal"),
+  lineHeight: $("lineHeight"), lineHeightVal: $("lineHeightVal"), font: $("font"), align: $("align"),
+  watermark: $("watermark"), autoHeight: $("autoHeight"), markdown: $("markdown"), canvas: $("preview"),
+  charCount: $("charCount"), lineCount: $("lineCount"), dimBadge: $("dimBadge"), toast: $("toast"),
+};
+const ctx = els.canvas.getContext("2d");
+
+// build theme chips
+for (const key in THEMES) {
+  const t = THEMES[key];
+  const chip = document.createElement("div");
+  chip.className = "theme-chip" + (key === current ? " active" : "");
+  chip.dataset.key = key;
+  chip.innerHTML = `<div class="theme-swatch" style="background:${t.swatch};color:${t.swatchFg}">A</div>${t.name}`;
+  chip.addEventListener("click", () => {
+    current = key;
+    document.querySelectorAll(".theme-chip").forEach(c => c.classList.toggle("active", c.dataset.key === key));
+    render();
+  });
+  els.themes.appendChild(chip);
+}
+
+const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
+let _baseFont = "";
+
+// ---------- shared helpers ----------
+function styleFont(st) {
+  let s = st.italic ? "italic " : "";
+  s += st.bold ? "700 " : "400 ";
+  return `${s}${st.size}px ${st.code ? MONO : _baseFont}`;
+}
+function luma(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec((hex || "").trim());
+  if (!m) return 0.3;
+  const n = parseInt(m[1], 16);
+  return 0.2126 * ((n >> 16 & 255) / 255) + 0.7152 * ((n >> 8 & 255) / 255) + 0.0722 * ((n & 255) / 255);
+}
+function currentTheme() {
+  const t = THEMES[current];
+  const base = t.bg.startsWith("grad:") ? t.bg.slice(5).split(",")[0] : t.bg;
+  const light = luma(base) > 0.55;
+  return { ...t, light, linkColor: light ? "#1558d6" : "#7ab0ff" };
+}
+function paintBg(T, W, H) {
+  if (T.bg.startsWith("grad:")) {
+    const [c1, c2] = T.bg.slice(5).split(",");
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+  } else ctx.fillStyle = T.bg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ---------- PLAIN text wrapping ----------
+function wrapLine(context, line, maxWidth) {
+  if (line === "") return [""];
+  const words = line.split(" ");
+  const lines = [];
+  let cur = "";
+  const hardBreak = (word) => {
+    let chunk = "";
+    for (const ch of word) {
+      if (context.measureText(chunk + ch).width > maxWidth && chunk !== "") { lines.push(chunk); chunk = ch; }
+      else chunk += ch;
+    }
+    return chunk;
+  };
+  for (const word of words) {
+    const test = cur ? cur + " " + word : word;
+    if (context.measureText(test).width <= maxWidth || cur === "") {
+      cur = (cur === "" && context.measureText(word).width > maxWidth) ? hardBreak(word) : test;
+    } else {
+      lines.push(cur);
+      cur = context.measureText(word).width > maxWidth ? hardBreak(word) : word;
+    }
+  }
+  lines.push(cur);
+  return lines;
+}
+
+// ---------- MARKDOWN: inline parser ----------
+// supports **bold**, *italic*, ***both***, __bold__, ~~strike~~, `code`, [text](url)
+function parseInline(text) {
+  const out = [];
+  let bold = false, italic = false, strike = false, buf = "";
+  const flush = () => { if (buf) { out.push({ text: buf, bold, italic, strike, code: false, link: null }); buf = ""; } };
+  let i = 0;
+  while (i < text.length) {
+    const rest = text.slice(i), c = text[i];
+    if (c === "`") { const e = text.indexOf("`", i + 1); if (e > i) { flush(); out.push({ text: text.slice(i + 1, e), bold, italic, strike, code: true, link: null }); i = e + 1; continue; } }
+    if (c === "[") { const m = /^\[([^\]]*)\]\(([^)]+)\)/.exec(rest); if (m) { flush(); out.push({ text: m[1], bold, italic, strike, code: false, link: m[2] }); i += m[0].length; continue; } }
+    if (rest.startsWith("***")) { flush(); bold = !bold; italic = !italic; i += 3; continue; }
+    if (rest.startsWith("**")) { flush(); bold = !bold; i += 2; continue; }
+    if (rest.startsWith("__")) { flush(); bold = !bold; i += 2; continue; }
+    if (rest.startsWith("~~")) { flush(); strike = !strike; i += 2; continue; }
+    if (c === "*") { flush(); italic = !italic; i += 1; continue; }
+    buf += c; i++;
+  }
+  flush();
+  return out;
+}
+
+// ---------- MARKDOWN: block parser ----------
+function parseBlocks(text) {
+  const lines = text.split("\n");
+  const blocks = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.trim().startsWith("```")) {
+      const code = []; i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) { code.push(lines[i]); i++; }
+      i++; blocks.push({ type: "code", lines: code }); continue;
+    }
+    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { blocks.push({ type: "hr" }); i++; continue; }
+    const h = /^(#{1,3})\s+(.*)$/.exec(line);
+    if (h) { blocks.push({ type: "heading", level: h[1].length, text: h[2] }); i++; continue; }
+    if (/^\s*>\s?/.test(line)) {
+      const q = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) { q.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
+      blocks.push({ type: "quote", text: q.join("\n") }); continue;
+    }
+    if (/^(\s*)[-*+]\s+(.*)$/.test(line)) {
+      const items = [];
+      while (i < lines.length) { const m = /^(\s*)[-*+]\s+(.*)$/.exec(lines[i]); if (!m) break; items.push({ indent: Math.floor(m[1].length / 2), text: m[2], ordered: false }); i++; }
+      blocks.push({ type: "list", items }); continue;
+    }
+    if (/^(\s*)\d+\.\s+(.*)$/.test(line)) {
+      const items = []; let n = 1;
+      while (i < lines.length) { const m = /^(\s*)\d+\.\s+(.*)$/.exec(lines[i]); if (!m) break; items.push({ indent: Math.floor(m[1].length / 2), text: m[2], ordered: true, num: n++ }); i++; }
+      blocks.push({ type: "list", items }); continue;
+    }
+    if (line.trim() === "") { blocks.push({ type: "space" }); i++; continue; }
+    blocks.push({ type: "para", text: line }); i++;
+  }
+  return blocks;
+}
+
+function tokensToSegments(tokens, size) {
+  const segs = [];
+  for (const tk of tokens) {
+    const style = { bold: !!tk.bold, italic: !!tk.italic, code: !!tk.code, strike: !!tk.strike, link: tk.link || null, size };
+    for (const p of tk.text.split(/(\s+)/)) { if (p === "") continue; segs.push({ text: p, style, space: /^\s+$/.test(p), w: null }); }
+  }
+  return segs;
+}
+
+function wrapSegments(segs, maxWidth) {
+  const lines = []; let line = [], w = 0;
+  for (const seg of segs) {
+    ctx.font = styleFont(seg.style);
+    const sw = ctx.measureText(seg.text).width;
+    if (!seg.space && sw > maxWidth) {           // hard-break a too-long token (e.g. long URL)
+      if (line.length) { lines.push(line); line = []; w = 0; }
+      let chunk = "";
+      for (const ch of seg.text) {
+        if (ctx.measureText(chunk + ch).width > maxWidth && chunk) { lines.push([{ text: chunk, style: seg.style, w: ctx.measureText(chunk).width }]); chunk = ch; }
+        else chunk += ch;
+      }
+      if (chunk) { const cw = ctx.measureText(chunk).width; line.push({ text: chunk, style: seg.style, w: cw }); w += cw; }
+      continue;
+    }
+    if (w + sw > maxWidth && line.length) { lines.push(line); line = []; w = 0; if (seg.space) continue; }
+    seg.w = sw; line.push(seg); w += sw;
+  }
+  if (line.length) lines.push(line);
+  return lines.length ? lines : [[]];
+}
+
+// build draw-items + total height (coords relative to content box top-left)
+function layoutMarkdown(text, baseSize, maxWidth, lhRatio) {
+  const items = [];
+  let y = 0;
+  const lh = baseSize * lhRatio;
+  for (const b of parseBlocks(text)) {
+    if (b.type === "space") { y += lh * 0.5; continue; }
+    if (b.type === "hr") {
+      y += lh * 0.4;
+      items.push({ kind: "hline", x1: 0, x2: maxWidth, y, lw: Math.max(2, baseSize * 0.04) });
+      y += lh * 0.6; continue;
+    }
+    if (b.type === "heading") {
+      const hs = baseSize * ({ 1: 1.8, 2: 1.45, 3: 1.18 })[b.level];
+      const hlh = hs * 1.25;
+      y += lh * 0.45;
+      const segs = tokensToSegments(parseInline(b.text), hs).map(s => ({ ...s, style: { ...s.style, bold: true } }));
+      for (const ln of wrapSegments(segs, maxWidth)) { items.push({ kind: "segline", x: 0, y, segs: ln, align: "auto" }); y += hlh; }
+      y += lh * 0.2; continue;
+    }
+    if (b.type === "code") {
+      const cs = baseSize * 0.86, clh = cs * 1.4, ip = baseSize * 0.55;
+      const codeLines = [];
+      for (const cl of b.lines) {
+        const wl = wrapSegments(tokensToSegments([{ text: cl, code: true }], cs), maxWidth - 2 * ip);
+        for (const w of wl) codeLines.push(w);
+      }
+      const boxH = codeLines.length * clh + ip * 2;
+      y += lh * 0.3;
+      items.push({ kind: "rect", x: 0, y, w: maxWidth, h: boxH, color: "codeBg" });
+      let cy = y + ip;
+      for (const ln of codeLines) { items.push({ kind: "segline", x: ip, y: cy, segs: ln, align: "left" }); cy += clh; }
+      y += boxH + lh * 0.3; continue;
+    }
+    if (b.type === "quote") {
+      const indent = baseSize * 0.9, startY = y;
+      for (const il of b.text.split("\n")) {
+        for (const ln of wrapSegments(tokensToSegments(parseInline(il), baseSize), maxWidth - indent)) { items.push({ kind: "segline", x: indent, y, segs: ln, align: "left", color: "sub" }); y += lh; }
+      }
+      items.push({ kind: "rect", x: 0, y: startY, w: Math.max(3, baseSize * 0.12), h: y - startY, color: "quoteBar" });
+      y += lh * 0.2; continue;
+    }
+    if (b.type === "list") {
+      for (const it of b.items) {
+        const indent = baseSize * 1.5 * (it.indent + 1);
+        const markerX = baseSize * 1.5 * it.indent;
+        const marker = it.ordered ? it.num + "." : "•";
+        items.push({ kind: "segline", x: markerX, y, segs: [{ text: marker, style: { size: baseSize }, w: null }], align: "left", color: "sub" });
+        for (const ln of wrapSegments(tokensToSegments(parseInline(it.text), baseSize), maxWidth - indent)) { items.push({ kind: "segline", x: indent, y, segs: ln, align: "left" }); y += lh; }
+      }
+      y += lh * 0.2; continue;
+    }
+    // paragraph
+    for (const ln of wrapSegments(tokensToSegments(parseInline(b.text), baseSize), maxWidth)) { items.push({ kind: "segline", x: 0, y, segs: ln, align: "para" }); y += lh; }
+  }
+  return { items, height: y };
+}
+
+function lineSegWidth(segs) { let w = 0; for (const s of segs) { ctx.font = styleFont(s.style); w += s.w != null ? s.w : ctx.measureText(s.text).width; } return w; }
+
+function drawSegline(segs, x, y, colorKey, T) {
+  const base = colorKey === "sub" ? T.sub : T.fg;
+  let cx = x;
+  for (const seg of segs) {
+    ctx.font = styleFont(seg.style);
+    const w = seg.w != null ? seg.w : ctx.measureText(seg.text).width;
+    if (seg.style.code && !seg.space) { ctx.fillStyle = "rgba(135,135,135,0.20)"; ctx.fillRect(cx, y - seg.style.size * 0.1, w, seg.style.size * 1.15); }
+    ctx.fillStyle = seg.style.link ? T.linkColor : base;
+    ctx.textBaseline = "top"; ctx.textAlign = "left";
+    ctx.fillText(seg.text, cx, y);
+    if (seg.style.strike) { ctx.strokeStyle = base; ctx.lineWidth = Math.max(1, seg.style.size * 0.06); ctx.beginPath(); ctx.moveTo(cx, y + seg.style.size * 0.58); ctx.lineTo(cx + w, y + seg.style.size * 0.58); ctx.stroke(); }
+    if (seg.style.link) { ctx.strokeStyle = T.linkColor; ctx.lineWidth = Math.max(1, seg.style.size * 0.05); ctx.beginPath(); ctx.moveTo(cx, y + seg.style.size); ctx.lineTo(cx + w, y + seg.style.size); ctx.stroke(); }
+    cx += w;
+  }
+}
+
+function drawItems(items, ox, oy, maxWidth, gAlign, T) {
+  for (const it of items) {
+    if (it.kind === "rect") { ctx.fillStyle = it.color === "codeBg" ? (T.light ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.07)") : T.sub; ctx.fillRect(ox + it.x, oy + it.y, it.w, it.h); continue; }
+    if (it.kind === "hline") { ctx.strokeStyle = T.sub; ctx.lineWidth = it.lw; ctx.beginPath(); ctx.moveTo(ox + it.x1, oy + it.y); ctx.lineTo(ox + it.x2, oy + it.y); ctx.stroke(); continue; }
+    if (it.kind === "segline") {
+      let startX = ox + it.x;
+      if (gAlign === "center" && (it.align === "para" || it.align === "auto")) startX = ox + (maxWidth - lineSegWidth(it.segs)) / 2;
+      drawSegline(it.segs, startX, oy + it.y, it.color, T);
+    }
+  }
+}
+
+// ---------- main render ----------
+function render() {
+  const T = currentTheme();
+  const text = els.text.value;
+  const fontSize = +els.fontSize.value, width = +els.width.value, padding = +els.padding.value;
+  const lhRatio = +els.lineHeight.value / 100, font = els.font.value, align = els.align.value;
+  const wm = els.watermark.value.trim();
+  const md = els.markdown.checked;
+
+  const W = width * SCALE, pad = padding * SCALE, fs = fontSize * SCALE, lh = fontSize * lhRatio * SCALE;
+  const maxText = W - pad * 2;
+  _baseFont = font;
+
+  let contentH, drawContent;
+  if (md) {
+    const { items, height } = layoutMarkdown(text, fs, maxText, lhRatio);
+    contentH = height;
+    drawContent = () => drawItems(items, pad, pad, maxText, align, T);
+  } else {
+    ctx.font = `${fs}px ${font}`;
+    const logical = text.split("\n");
+    let wrapped = [];
+    for (const l of logical) wrapped = wrapped.concat(wrapLine(ctx, l, maxText));
+    contentH = wrapped.length * lh;
+    drawContent = () => {
+      ctx.fillStyle = T.fg; ctx.font = `${fs}px ${font}`; ctx.textBaseline = "top";
+      ctx.textAlign = align === "center" ? "center" : "left";
+      const x = align === "center" ? W / 2 : pad;
+      let y = pad;
+      for (const line of wrapped) { ctx.fillText(line, x, y); y += lh; }
+      ctx.textAlign = "left";
+    };
+  }
+
+  const wmH = wm ? lh * 1.6 : 0;
+  const H = Math.round(pad * 2 + contentH + wmH);
+  els.canvas.width = W; els.canvas.height = H;
+
+  paintBg(T, W, H);
+  drawContent();
+
+  if (wm) {
+    ctx.fillStyle = T.sub; ctx.font = `${Math.round(fs * 0.62)}px ${font}`;
+    ctx.textAlign = "right"; ctx.textBaseline = "top";
+    ctx.fillText(wm, W - pad, H - pad - fs * 0.7);
+    ctx.textAlign = "left";
+  }
+
+  els.charCount.textContent = text.length;
+  els.lineCount.textContent = text.split("\n").length;
+  els.dimBadge.textContent = `${width} × ${Math.round(H / SCALE)} px`;
+}
+
+// auto-height toggle (when off, we still compute height the same way;
+// this checkbox is reserved for future fixed-aspect mode — keeps height auto)
+els.autoHeight.addEventListener("change", render);
+els.markdown.addEventListener("change", render);
+
+// bind controls
+function bindRange(el, valEl, fmt) {
+  el.addEventListener("input", () => { valEl.textContent = fmt(el.value); render(); });
+}
+bindRange(els.fontSize, els.fontSizeVal, v => v + "px");
+bindRange(els.width, els.widthVal, v => v + "px");
+bindRange(els.padding, els.paddingVal, v => v + "px");
+bindRange(els.lineHeight, els.lineHeightVal, v => (v / 100).toFixed(2));
+[els.text, els.font, els.align, els.watermark].forEach(el => el.addEventListener("input", render));
+els.font.addEventListener("change", render);
+els.align.addEventListener("change", render);
+
+function toast(msg) {
+  els.toast.textContent = msg;
+  els.toast.classList.add("show");
+  setTimeout(() => els.toast.classList.remove("show"), 1800);
+}
+
+$("download").addEventListener("click", () => {
+  const url = els.canvas.toDataURL("image/png");
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "text-obrazok.png";
+  a.click();
+  toast("Stiahnuté ✓");
+});
+
+$("copy").addEventListener("click", async () => {
+  try {
+    els.canvas.toBlob(async (blob) => {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      toast("Skopírované do schránky ✓");
+    }, "image/png");
+  } catch (e) {
+    toast("Kopírovanie nepodporované — použi Stiahnuť");
+  }
+});
+
+render();
+</script>
+</body>
+</html>
