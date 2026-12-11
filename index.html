@@ -135,6 +135,8 @@
   .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; margin-top: 8px; }
   .badge { display: inline-block; background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; font-size: 0.72rem; color: var(--muted); }
   .hint { color: var(--muted); font-size: 0.8rem; margin-top: 6px; }
+  .size-warn { color: #ffb86b; }
+  .size-warn:empty { display: none; }
   .toast {
     position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
     background: #fff; color: #111; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 0.88rem;
@@ -235,6 +237,7 @@ Riadky aj odseky sa zachovajú a text sa pekne zalomí. Potom klikni na „Stiah
     <div class="preview-wrap">
       <canvas id="preview" role="img" aria-label="Náhľad vygenerovaného obrázka"></canvas>
     </div>
+    <p class="hint size-warn" id="sizeWarn" role="status" aria-live="polite"></p>
     <div class="btns">
       <button class="btn-primary" id="download">⬇ Stiahnuť PNG</button>
       <button class="btn-secondary" id="copy">⧉ Kopírovať obrázok</button>
@@ -269,7 +272,7 @@ const els = {
   width: $("width"), widthVal: $("widthVal"), padding: $("padding"), paddingVal: $("paddingVal"),
   lineHeight: $("lineHeight"), lineHeightVal: $("lineHeightVal"), font: $("font"), align: $("align"),
   watermark: $("watermark"), markdown: $("markdown"), canvas: $("preview"),
-  charCount: $("charCount"), lineCount: $("lineCount"), dimBadge: $("dimBadge"), toast: $("toast"),
+  charCount: $("charCount"), lineCount: $("lineCount"), dimBadge: $("dimBadge"), toast: $("toast"), sizeWarn: $("sizeWarn"),
 };
 const ctx = els.canvas.getContext("2d");
 
@@ -533,6 +536,19 @@ function drawItems(items, ox, oy, maxWidth, gAlign, T) {
   }
 }
 
+// Príliš veľký canvas (dlhý text × šírka × 2) prehliadač nevykreslí a export je prázdny.
+// Limit závisí od prehliadača a pamäte (iOS Safari ~16,7 Mpx, Chrome podľa GPU), preto ho
+// nezadávame číslom, ale overíme priamo: pozadie každej témy je nepriehľadné, takže
+// priehľadný pixel znamená, že prehliadač canvas nevykreslil. Tú istú kontrolu používa
+// náhľad (varovanie počas písania) aj export.
+const TOO_BIG = "Obrázok je na prehliadač príliš veľký — skráť text alebo zmenši šírku/písmo";
+const ALWAYS_OK_AREA = 4096 * 4096; // pod týmto zvládne canvas každý prehliadač
+function canvasTooBig() {
+  const { width: W, height: H } = els.canvas;
+  if (W * H <= ALWAYS_OK_AREA) return false;
+  try { return ctx.getImageData(0, 0, 1, 1).data[3] === 0; } catch (e) { return true; }
+}
+
 // ---------- main render ----------
 function render() {
   const T = currentTheme();
@@ -584,6 +600,8 @@ function render() {
   els.charCount.textContent = [...text].length; // emoji = 1 znak, nie 2 UTF-16 jednotky
   els.lineCount.textContent = text.split("\n").length;
   els.dimBadge.textContent = `${width} × ${Math.round(H / SCALE)} px`;
+  const warn = canvasTooBig() ? "⚠ " + TOO_BIG + ", inak sa nedá stiahnuť ani skopírovať." : "";
+  if (els.sizeWarn.textContent !== warn) els.sizeWarn.textContent = warn;
 }
 
 els.markdown.addEventListener("change", render);
@@ -606,10 +624,9 @@ function toast(msg) {
   setTimeout(() => els.toast.classList.remove("show"), 1800);
 }
 
-// Príliš veľký canvas (dlhý text × šírka × 2) prehliadač nevykreslí a export je prázdny.
-const TOO_BIG = "Obrázok je na prehliadač príliš veľký — skráť text alebo zmenši šírku/písmo";
 
 $("download").addEventListener("click", () => {
+  if (canvasTooBig()) { toast(TOO_BIG); return; }
   const url = els.canvas.toDataURL("image/png");
   if (url === "data:,") { toast(TOO_BIG); return; }
   const a = document.createElement("a");
@@ -624,6 +641,7 @@ $("copy").addEventListener("click", async () => {
     toast("Kopírovanie nepodporované — použi Stiahnuť");
     return;
   }
+  if (canvasTooBig()) { toast(TOO_BIG); return; }
   // Blob ako Promise priamo v ClipboardItem — Safari inak stratí user gesture
   // a chyby z toBlob callbacku by try/catch nezachytil.
   let empty = false;
