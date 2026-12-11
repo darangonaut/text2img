@@ -224,10 +224,6 @@ Riadky aj odseky sa zachovajú a text sa pekne zalomí. Potom klikni na „Stiah
     <input type="text" id="watermark" placeholder="napr. @tvojmeno" />
 
     <div class="checkbox-row">
-      <input type="checkbox" id="autoHeight" checked />
-      <label for="autoHeight">Automatická výška podľa textu</label>
-    </div>
-    <div class="checkbox-row">
       <input type="checkbox" id="markdown" />
       <label for="markdown">Text je <strong>Markdown</strong> (## nadpis, **tučné**, *kurzíva*, `kód`, &gt; citácia, - zoznam, odkazy)</label>
     </div>
@@ -272,7 +268,7 @@ const els = {
   text: $("text"), themes: $("themes"), fontSize: $("fontSize"), fontSizeVal: $("fontSizeVal"),
   width: $("width"), widthVal: $("widthVal"), padding: $("padding"), paddingVal: $("paddingVal"),
   lineHeight: $("lineHeight"), lineHeightVal: $("lineHeightVal"), font: $("font"), align: $("align"),
-  watermark: $("watermark"), autoHeight: $("autoHeight"), markdown: $("markdown"), canvas: $("preview"),
+  watermark: $("watermark"), markdown: $("markdown"), canvas: $("preview"),
   charCount: $("charCount"), lineCount: $("lineCount"), dimBadge: $("dimBadge"), toast: $("toast"),
 };
 const ctx = els.canvas.getContext("2d");
@@ -590,9 +586,6 @@ function render() {
   els.dimBadge.textContent = `${width} × ${Math.round(H / SCALE)} px`;
 }
 
-// auto-height toggle (when off, we still compute height the same way;
-// this checkbox is reserved for future fixed-aspect mode — keeps height auto)
-els.autoHeight.addEventListener("change", render);
 els.markdown.addEventListener("change", render);
 
 // bind controls

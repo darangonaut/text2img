@@ -12,7 +12,7 @@ Celé to beží **v prehliadači**. Žiadny backend, žiadne ukladanie textu, ž
 - ✍️ **Markdown režim** — voliteľne vyrenderuje nadpisy, **tučné**, *kurzívu*, `kód`, code bloky, citácie, zoznamy, odkazy a oddeľovače
 - 🔍 **Retina 2× rendering** — text je ostrý aj na mobile a HiDPI displejoch
 - 📐 **Plné ovládanie** — veľkosť písma, šírka obrázka, okraj, riadkovanie, font (sans / serif / mono), zarovnanie
-- 📏 **Automatická výška** podľa množstva textu
+- 📏 Výška obrázka sa sama prispôsobí množstvu textu
 - 🔗 **Podpis / pätička** (napr. `@meno`)
 - ⬇️ **Stiahnuť PNG** alebo **Kopírovať obrázok** priamo do schránky (Cmd/Ctrl+V do X/Discordu)
 - 🧠 **Inteligentné zalamovanie** — rešpektuje odseky aj tvrdo zlomí dlhé URL, nič sa neoreže
