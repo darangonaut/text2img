@@ -64,7 +64,7 @@
     line-height: 1.55;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
-  textarea:focus, select:focus, input:focus { outline: none; border-color: var(--accent); }
+  textarea:focus, select:focus, input[type=text]:focus { outline: none; border-color: var(--accent); }
 
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
   .row > div { flex: 1; min-width: 120px; }
@@ -165,19 +165,19 @@ Riadky aj odseky sa zachovajú a text sa pekne zalomí. Potom klikni na „Stiah
       <span class="badge" id="dimBadge">—</span>
     </div>
 
-    <label class="fld">Téma</label>
-    <div class="themes" id="themes"></div>
+    <label class="fld" id="themesLabel">Téma</label>
+    <div class="themes" id="themes" role="group" aria-labelledby="themesLabel"></div>
 
     <div class="row">
       <div>
-        <label class="fld">Veľkosť písma</label>
+        <label class="fld" for="fontSize">Veľkosť písma</label>
         <div class="range-row">
           <input type="range" id="fontSize" min="20" max="72" value="38" />
           <span class="range-val" id="fontSizeVal">38px</span>
         </div>
       </div>
       <div>
-        <label class="fld">Šírka obrázka</label>
+        <label class="fld" for="width">Šírka obrázka</label>
         <div class="range-row">
           <input type="range" id="width" min="600" max="1600" step="40" value="1080" />
           <span class="range-val" id="widthVal">1080px</span>
@@ -187,14 +187,14 @@ Riadky aj odseky sa zachovajú a text sa pekne zalomí. Potom klikni na „Stiah
 
     <div class="row">
       <div>
-        <label class="fld">Okraj</label>
+        <label class="fld" for="padding">Okraj</label>
         <div class="range-row">
           <input type="range" id="padding" min="20" max="160" step="4" value="72" />
           <span class="range-val" id="paddingVal">72px</span>
         </div>
       </div>
       <div>
-        <label class="fld">Riadkovanie</label>
+        <label class="fld" for="lineHeight">Riadkovanie</label>
         <div class="range-row">
           <input type="range" id="lineHeight" min="120" max="220" step="5" value="150" />
           <span class="range-val" id="lineHeightVal">1.50</span>
@@ -204,7 +204,7 @@ Riadky aj odseky sa zachovajú a text sa pekne zalomí. Potom klikni na „Stiah
 
     <div class="row">
       <div>
-        <label class="fld">Font</label>
+        <label class="fld" for="font">Font</label>
         <select id="font">
           <option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">Sans-serif (systémový)</option>
           <option value="Georgia, 'Times New Roman', serif">Serif (Georgia)</option>
@@ -212,7 +212,7 @@ Riadky aj odseky sa zachovajú a text sa pekne zalomí. Potom klikni na „Stiah
         </select>
       </div>
       <div>
-        <label class="fld">Zarovnanie</label>
+        <label class="fld" for="align">Zarovnanie</label>
         <select id="align">
           <option value="left">Doľava</option>
           <option value="center">Na stred</option>
@@ -237,7 +237,7 @@ Riadky aj odseky sa zachovajú a text sa pekne zalomí. Potom klikni na „Stiah
   <div class="panel">
     <label class="fld">Náhľad</label>
     <div class="preview-wrap">
-      <canvas id="preview"></canvas>
+      <canvas id="preview" role="img" aria-label="Náhľad vygenerovaného obrázka"></canvas>
     </div>
     <div class="btns">
       <button class="btn-primary" id="download">⬇ Stiahnuť PNG</button>
@@ -283,11 +283,21 @@ for (const key in THEMES) {
   const chip = document.createElement("div");
   chip.className = "theme-chip" + (key === current ? " active" : "");
   chip.dataset.key = key;
+  chip.tabIndex = 0;
+  chip.setAttribute("role", "button");
+  chip.setAttribute("aria-pressed", String(key === current));
   chip.innerHTML = `<div class="theme-swatch" style="background:${t.swatch};color:${t.swatchFg}">A</div>${t.name}`;
-  chip.addEventListener("click", () => {
+  const select = () => {
     current = key;
-    document.querySelectorAll(".theme-chip").forEach(c => c.classList.toggle("active", c.dataset.key === key));
+    document.querySelectorAll(".theme-chip").forEach(c => {
+      c.classList.toggle("active", c.dataset.key === key);
+      c.setAttribute("aria-pressed", String(c.dataset.key === key));
+    });
     render();
+  };
+  chip.addEventListener("click", select);
+  chip.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
   });
   els.themes.appendChild(chip);
 }
@@ -575,7 +585,7 @@ function render() {
     ctx.textAlign = "left";
   }
 
-  els.charCount.textContent = text.length;
+  els.charCount.textContent = [...text].length; // emoji = 1 znak, nie 2 UTF-16 jednotky
   els.lineCount.textContent = text.split("\n").length;
   els.dimBadge.textContent = `${width} × ${Math.round(H / SCALE)} px`;
 }
@@ -603,8 +613,12 @@ function toast(msg) {
   setTimeout(() => els.toast.classList.remove("show"), 1800);
 }
 
+// Príliš veľký canvas (dlhý text × šírka × 2) prehliadač nevykreslí a export je prázdny.
+const TOO_BIG = "Obrázok je na prehliadač príliš veľký — skráť text alebo zmenši šírku/písmo";
+
 $("download").addEventListener("click", () => {
   const url = els.canvas.toDataURL("image/png");
+  if (url === "data:,") { toast(TOO_BIG); return; }
   const a = document.createElement("a");
   a.href = url;
   a.download = "text-obrazok.png";
@@ -613,13 +627,21 @@ $("download").addEventListener("click", () => {
 });
 
 $("copy").addEventListener("click", async () => {
-  try {
-    els.canvas.toBlob(async (blob) => {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      toast("Skopírované do schránky ✓");
-    }, "image/png");
-  } catch (e) {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
     toast("Kopírovanie nepodporované — použi Stiahnuť");
+    return;
+  }
+  // Blob ako Promise priamo v ClipboardItem — Safari inak stratí user gesture
+  // a chyby z toBlob callbacku by try/catch nezachytil.
+  let empty = false;
+  const blob = new Promise((resolve, reject) =>
+    els.canvas.toBlob(b => { if (b) resolve(b); else { empty = true; reject(new Error("empty")); } }, "image/png"));
+  blob.catch(() => {}); // rejekciu rieši catch nižšie, nie unhandledrejection
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    toast("Skopírované do schránky ✓");
+  } catch (e) {
+    toast(empty ? TOO_BIG : "Kopírovanie zlyhalo — použi Stiahnuť");
   }
 });
 
